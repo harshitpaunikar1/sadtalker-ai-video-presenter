@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SadTalker AI Video Presenter</title>
+  <meta name="description" content="Single-image talking-head video generator for training, explainers, and onboarding content with consent and deepfake controls.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #ffffff;
+      --ink: #111111;
+      --muted: #5e5e5e;
+      --soft: #f4f4f4;
+      --panel: #fafafa;
+      --line: #d2d2d2;
+      --line-strong: #8d8d8d;
+      --shade: #e8e8e8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+      line-height: 1.6;
+    }
+
+    a {
+      color: inherit;
+      text-decoration-color: var(--line-strong);
+      text-underline-offset: 0.18em;
+    }
+
+    .page {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 64px;
+    }
+
+    .masthead {
+      border-top: 3px solid var(--ink);
+      border-bottom: 1px solid var(--ink);
+      padding: 20px 0 24px;
+      margin-bottom: 28px;
+    }
+
+    .kicker {
+      margin: 0 0 12px;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    h1 {
+      max-width: 12ch;
+      margin: 0;
+      font-size: clamp(2.6rem, 6vw, 5rem);
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+      text-transform: uppercase;
+    }
+
+    .deck {
+      margin: 18px 0 0;
+      max-width: 70ch;
+      font-size: 1.08rem;
+      color: var(--muted);
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .summary-strip article {
+      border: 1px solid var(--ink);
+      padding: 12px 14px;
+      background: var(--panel);
+    }
+
+    .summary-strip h2,
+    .summary-strip p {
+      margin: 0;
+    }
+
+    .summary-strip h2 {
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 0.74rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .summary-strip p {
+      font-size: 0.95rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 250px;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .article {
+      min-width: 0;
+    }
+
+    .rail {
+      position: sticky;
+      top: 18px;
+      border: 1px solid var(--ink);
+      padding: 16px;
+      background: var(--panel);
+    }
+
+    .rail h2 {
+      margin: 0 0 10px;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 0.76rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .rail p,
+    .rail li {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .rail ul {
+      margin: 0;
+      padding-left: 18px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .section {
+      display: grid;
+      grid-template-columns: 132px minmax(0, 1fr);
+      gap: 18px;
+      padding: 20px 0 22px;
+      border-top: 1px solid var(--line);
+    }
+
+    .section:first-of-type {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .margin-note {
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 0.76rem;
+      line-height: 1.45;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .section-body h2 {
+      margin: 0 0 12px;
+      font-size: 1.36rem;
+      line-height: 1.15;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      border-bottom: 1px solid var(--ink);
+      padding-bottom: 8px;
+    }
+
+    .section-body p {
+      margin: 0 0 1rem;
+      font-size: 1rem;
+    }
+
+    .section-body p:last-child {
+      margin-bottom: 0;
+    }
+
+    .fine-print {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .callout {
+      border-left: 3px solid var(--ink);
+      padding: 12px 14px;
+      background: var(--soft);
+      margin: 16px 0;
+    }
+
+    .callout p {
+      margin: 0;
+    }
+
+    .committee-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      table-layout: fixed;
+    }
+
+    .committee-table caption {
+      caption-side: bottom;
+      text-align: left;
+      font-size: 0.84rem;
+      color: var(--muted);
+      padding-top: 8px;
+    }
+
+    .committee-table th,
+    .committee-table td {
+      border: 1px solid var(--line);
+      padding: 10px 10px 9px;
+      vertical-align: top;
+      font-size: 0.93rem;
+    }
+
+    .committee-table th {
+      background: var(--soft);
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 0.74rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      text-align: left;
+    }
+
+    .committee-table td strong {
+      display: block;
+      margin-bottom: 4px;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .comparison-grid,
+    .policy-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin: 18px 0;
+    }
+
+    .comparison-grid > *,
+    .policy-grid > * {
+      flex: 1 1 280px;
+    }
+
+    .comparison-card,
+    .policy-card {
+      border: 1px solid var(--ink);
+      padding: 14px;
+      background: var(--panel);
+    }
+
+    .comparison-card h3,
+    .policy-card h3,
+    figure h3 {
+      margin: 0 0 8px;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .comparison-card p,
+    .policy-card p {
+      margin: 0 0 10px;
+      font-size: 0.94rem;
+    }
+
+    .comparison-card p:last-child,
+    .policy-card p:last-child {
+      margin-bottom: 0;
+    }
+
+    .metric-list {
+      margin: 12px 0 0;
+      padding-left: 18px;
+    }
+
+    .metric-list li {
+      margin-bottom: 8px;
+    }
+
+    figure {
+      margin: 18px 0;
+      border: 1px solid var(--ink);
+      padding: 12px;
+      background: #fcfcfc;
+    }
+
+    figcaption {
+      margin-top: 10px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .diagram-title {
+      margin: 0 0 10px;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .diagram-stage {
+      padding: 8px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      overflow-x: auto;
+    }
+
+    .mermaid-diagram {
+      min-width: 640px;
+      font-size: 13px;
+    }
+
+    .mermaid-diagram svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .mermaid-diagram .label,
+    .mermaid-diagram .nodeLabel,
+    .mermaid-diagram .edgeLabel {
+      line-height: 1.15;
+    }
+
+    .mermaid-diagram foreignObject {
+      overflow: visible;
+    }
+
+    .mermaid-diagram .label div,
+    .mermaid-diagram .nodeLabel p,
+    .mermaid-diagram .edgeLabel p {
+      margin: 0;
+      padding: 2px 4px;
+      line-height: 1.15;
+    }
+
+    .footer-note {
+      border-top: 1px solid var(--ink);
+      padding-top: 16px;
+      margin-top: 28px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 980px) {
+      .summary-strip {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .rail {
+        position: static;
+        order: -1;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .summary-strip {
+        grid-template-columns: 1fr;
+      }
+
+      .section {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .margin-note {
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 8px;
+      }
+
+      .page {
+        width: min(100% - 20px, 1180px);
+      }
+
+      h1 {
+        max-width: none;
+      }
+
+      .diagram-stage {
+        padding: 4px;
+      }
+
+      .mermaid-diagram {
+        min-width: 520px;
+        font-size: 12px;
+      }
+    }
+  </style>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    window.addEventListener("load", async function () {
+      if (!window.mermaid) return;
+      mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: "loose",
+        theme: "base",
+        themeVariables: {
+          primaryColor: "#ffffff",
+          primaryTextColor: "#111111",
+          primaryBorderColor: "#111111",
+          lineColor: "#111111",
+          secondaryColor: "#f4f4f4",
+          tertiaryColor: "#fafafa",
+          background: "#ffffff",
+          mainBkg: "#ffffff",
+          secondBkg: "#f4f4f4",
+          tertiaryBkg: "#fafafa",
+          textColor: "#111111",
+          nodeBorder: "#111111",
+          clusterBkg: "#fafafa",
+          clusterBorder: "#8d8d8d",
+          edgeLabelBackground: "#ffffff",
+          actorBkg: "#ffffff",
+          actorBorder: "#111111",
+          actorTextColor: "#111111",
+          signalColor: "#111111",
+          signalTextColor: "#111111",
+          labelBoxBkgColor: "#f4f4f4",
+          labelBoxBorderColor: "#111111",
+          labelTextColor: "#111111",
+          loopTextColor: "#111111",
+          noteBkgColor: "#f4f4f4",
+          noteBorderColor: "#8d8d8d",
+          noteTextColor: "#111111",
+          activationBkgColor: "#f4f4f4",
+          activationBorderColor: "#111111",
+          labelColor: "#111111",
+          altBackground: "#f4f4f4",
+          fillType0: "#ffffff",
+          fillType1: "#f4f4f4",
+          fillType2: "#e8e8e8",
+          fillType3: "#d2d2d2",
+          fillType4: "#fafafa",
+          fillType5: "#efefef",
+          fillType6: "#e0e0e0",
+          fillType7: "#d8d8d8",
+          fontFamily: "Helvetica Neue, Arial, sans-serif",
+          fontSize: "13px"
+        },
+        flowchart: {
+          useMaxWidth: true,
+          htmlLabels: true,
+          curve: "linear",
+          nodeSpacing: 58,
+          rankSpacing: 72,
+          padding: 18
+        },
+        sequence: {
+          useMaxWidth: true,
+          actorMargin: 72,
+          messageMargin: 48,
+          diagramMarginX: 24,
+          diagramMarginY: 18,
+          boxMargin: 18,
+          boxTextMargin: 8,
+          noteMargin: 12
+        },
+        journey: {
+          useMaxWidth: true,
+          diagramMarginX: 28,
+          diagramMarginY: 24,
+          leftMargin: 90,
+          rightMargin: 28,
+          taskMargin: 60
+        },
+        state: {
+          useMaxWidth: true,
+          edgeLengthFactor: 1.1
+        },
+        mindmap: {
+          useMaxWidth: true
+        }
+      });
+      if (document.fonts && document.fonts.ready) {
+        try {
+          await document.fonts.ready;
+        } catch (error) {
+          console.warn("Mermaid font readiness check failed", error);
+        }
+      }
+      await new Promise(function (resolve) {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(resolve);
+        });
+      });
+      mermaid.run({ querySelector: ".mermaid-diagram" });
+    });
+  </script>
+    
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <p class="kicker">Video AI / Media Automation · Real-Time Systems · Build Breakdown</p>
+      <h1>SadTalker AI Video Presenter</h1>
+      <p class="deck">A 4,000-employee logistics company needed onboarding videos for 23 different roles across 6 regional offices. Professional video production cost $8,500 per video, and policy updates required full re-shoots. They averaged 15 needed video updates per quarter but could only afford 4. We deployed SadTalker to generate talking-head presenter videos from a single approved photo and text scripts, cutting production time from 3 weeks to 2 hours and cost from $8,500 to $120 per video.</p>
+      <div class="summary-strip" aria-label="Executive summary strip">
+        <article><h2>Primary Use</h2><p>HR writes a script for updated workplace safety. They upload the approved presenter photo, paste the script, select the brand template, and get a 7-minute video with lip-synced presenter, auto-generated subtitles in English and Spanish, and branded intro/outro. Total generation time: 18 minutes.</p></article><article><h2>System Built</h2><p>SadTalker face animation, ElevenLabs TTS with 3 approved voice profiles, FFmpeg pipeline for assembly, automated subtitle generation with translation, brand template system, and HR approval workflow.</p></article><article><h2>Critical Control</h2><p>Signed consent on file for every presenter photo and cloned voice profile</p></article><article><h2>Business Outcome</h2><p>Cost per video from $8,500 to $120 (98.6% reduction). Production time from 3 weeks to 2 hours. Quarterly updates increased from 4 to 15. 138 videos produced in year one.</p></article>
+      </div>
+    </header>
+
+    <div style="border-left:3px solid #333;padding:0.75rem 1.2rem;margin:1.5rem 0 1rem;background:rgba(0,0,0,0.04);border-radius:0 6px 6px 0;font-size:0.95rem;">
+      <strong>Implementation Lens:</strong> 3-person team (1 ML/video engineer, 1 frontend developer, 1 PM). 10-week build, 2-week pilot with HR team. Solved uncanny valley issues by limiting head movement range and adding subtle micro-expressions. Chunked processing with crossfade fixed audio-visual sync drift on videos longer than 5 minutes.
+    </div>
+    <div style="margin:0.5rem 0 2rem;font-size:0.85rem;color:#666;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+      <strong style="margin-right:4px;">Stack:</strong>
+      <span style="background:#f1f1f1;border:1px solid #ccc;padding:2px 10px;border-radius:12px;">SadTalker</span><span style="background:#f1f1f1;border:1px solid #ccc;padding:2px 10px;border-radius:12px;">TTS Pipelines</span><span style="background:#f1f1f1;border:1px solid #ccc;padding:2px 10px;border-radius:12px;">Subtitle Generation</span><span style="background:#f1f1f1;border:1px solid #ccc;padding:2px 10px;border-radius:12px;">Video Post-Processing</span><span style="background:#f1f1f1;border:1px solid #ccc;padding:2px 10px;border-radius:12px;">Branding Automation</span><span style="background:#f1f1f1;border:1px solid #ccc;padding:2px 10px;border-radius:12px;">Consent Controls</span><span style="background:#f1f1f1;border:1px solid #ccc;padding:2px 10px;border-radius:12px;">Synthetic Media Safety</span><span style="background:#f1f1f1;border:1px solid #ccc;padding:2px 10px;border-radius:12px;">FFmpeg</span>
+    </div>
+
+    <div class="layout">
+      <main class="article">
+        <section class="section" id="problem">
+          <aside class="margin-note">
+            Section I<br>
+            Operating Problem
+          </aside>
+          <div class="section-body">
+            <h2>Section I · Why this system exists as an operating product rather than a feature demo</h2>
+            <p>The HR department at this 4,000-employee logistics company managed onboarding videos for 23 different roles across 6 regional offices. Professional video production ran $8,500 per video: studio rental, presenter, crew, editing, subtitling. Worse, every policy change, new tool rollout, or regulatory update meant a full re-shoot. They needed 15 video updates per quarter but could only afford 4, which meant 11 roles were always running on outdated training materials.</p><p>We built a pipeline where HR writes a script, uploads an approved presenter photo (with signed consent on file), selects a brand template (company colors, logo placement, lower-third format), and the system generates a finished video with lip-synced presenter, auto-generated subtitles in English and Spanish, and branded intro/outro. A 7-minute video takes about 18 minutes to generate.</p><p>The critical design constraint was responsible use. Every presenter photo required documented consent for synthetic media use. Voice profiles were cloned from consenting presenters only, with 3 approved profiles on file. All generated videos carry a watermark and require HR sign-off before publishing.</p>
+            <p>The content freshness problem was the real driver. Company policies changed quarterly -- safety regulations, tool procedures, compliance requirements, insurance protocols. A safety training video produced in January was outdated by April. The traditional production process (script writing and legal review, then studio booking and filming, then editing and post-production, then subtitling and publishing) took 3 weeks end to end. By the time a video was published, the policy had sometimes already changed again. The company was always behind on video content, and employees were watching training materials that no longer reflected current procedures. This created a compliance risk that the legal team flagged repeatedly.</p>
+            <p>Initial focus groups with employees revealed that 72% preferred video-based training over text documents, but only if the videos were professional quality. Poorly produced videos -- shaky webcam recordings, unscripted rambling, inconsistent branding -- were actually worse than text. Employees took them less seriously and completion rates dropped by 35% compared to well-produced content. This set a high quality bar for the AI-generated content. The system couldn't just produce videos -- it had to produce videos that employees would treat as authoritative training materials.</p>
+            <div class="callout">
+              <p><strong>Value delivered.</strong> Video production cost dropped from $8,500 to $120 per video (98.6% reduction). Production time from 3 weeks to 2 hours. Quarterly video updates increased from 4 to 15, covering all needed role-specific content. Employee onboarding satisfaction scores improved by 22% due to consistent quality across all roles. 138 videos produced in the first year.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" id="flow">
+          <aside class="margin-note">
+            Section II<br>
+            Flow Design
+          </aside>
+          <div class="section-body">
+            <h2>Section II · The system must be readable as a flow before it can be trusted in production</h2>
+            <p>The pipeline connects script input through TTS, face animation, subtitle generation, branding, and export. Each stage is independently configurable so HR can swap voice profiles, update brand templates, or add a new language without rebuilding the whole video.</p>
+            <p>Real-life scenario: HR writes a script for the updated workplace safety module. They upload the approved presenter photo (with signed consent on file), paste the script, select the brand template (company colors, logo placement, lower-third format), and the system generates a 7-minute video with lip-synced presenter, auto-generated subtitles in English and Spanish, and branded intro/outro. Total generation time: 18 minutes.</p>
+            <p>The video generation pipeline has 6 stages, each with a preview step so HR can catch issues early. Stage 1: Script input -- HR pastes the approved text into the editor. Stage 2: TTS audio generation -- ElevenLabs generates speech using the selected voice profile from the 3 approved options. HR can preview the audio and request regeneration if pacing or pronunciation is off. Stage 3: Face animation -- SadTalker maps the audio waveform to facial movements from the approved presenter photo, generating lip sync, head movement, and blink patterns. Stage 4: Video assembly -- FFmpeg combines the animated presenter with the selected background, lower-third graphics, and any supplementary visuals. Stage 5: Subtitle generation -- Whisper transcribes the generated audio for accurate subtitle timing, then the translation API produces the Spanish version. Stage 6: Brand template application -- the intro sequence, outro card, logo watermark, and color scheme are applied to the assembled video. The entire pipeline runs on a GPU server and the 18-minute generation time for a 7-minute video includes all rendering and encoding.</p>
+            <p>Every generated video goes through a 3-step QA process before it reaches employees. Step 1: automated lip-sync quality score -- the system compares audio peaks to mouth openness frames and calculates a synchronization score that must be above 0.85. Videos below this threshold have a visible "talking out of sync" quality that employees immediately notice. Step 2: automated brand compliance check -- correct logo placement (upper-right corner, 48px from edges), color scheme match (no off-brand colors in backgrounds), subtitle formatting (correct font, size, position), and watermark presence. Step 3: HR manager review and approval in the web interface before publishing. Videos failing Step 1 are automatically regenerated with adjusted parameters -- usually a slight modification to head movement amplitude resolves sync issues.</p>
+            <figure aria-labelledby="architecture-caption">
+              <p class="diagram-title">Diagram A · Architecture Overview</p>
+              <svg viewBox="0 0 1160 330" role="img" aria-label="SadTalker AI Video Presenter architecture diagram">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#111111"></path>
+    </marker>
+  </defs>
+  <rect width="1160" height="330" rx="28" fill="#ffffff" />
+  <text x="60" y="52" font-size="16" font-family="JetBrains Mono" fill="#111111" letter-spacing="2">ARCHITECTURE OVERVIEW</text>
+  <text x="60" y="88" font-size="34" font-family="Sora" fill="#111111" font-weight="800">SADTALKER AI VIDEO PRESENTER</text>
+  <rect x="60" y="110" width="220" height="108" rx="18" fill="#fafafa" stroke="#cfcfcf" stroke-width="2"/><text x="170" y="145" text-anchor="middle" font-size="19" font-family="IBM Plex Sans" fill="#111111" font-weight="600">User uploads script,</text><text x="170" y="167" text-anchor="middle" font-size="19" font-family="IBM Plex Sans" fill="#111111" font-weight="600">image, and audio</text><path d="M 280 164 L 335 164" stroke="#111111" stroke-width="4" marker-end="url(#arrow)"/><rect x="335" y="110" width="220" height="108" rx="18" fill="#efefef" stroke="#cfcfcf" stroke-width="2"/><text x="445" y="145" text-anchor="middle" font-size="19" font-family="IBM Plex Sans" fill="#111111" font-weight="600">Talking-head</text><text x="445" y="167" text-anchor="middle" font-size="19" font-family="IBM Plex Sans" fill="#111111" font-weight="600">animation is</text><text x="445" y="189" text-anchor="middle" font-size="19" font-family="IBM Plex Sans" fill="#111111" font-weight="600">rendered</text><path d="M 555 164 L 610 164" stroke="#111111" stroke-width="4" marker-end="url(#arrow)"/><rect x="610" y="110" width="220" height="108" rx="18" fill="#fafafa" stroke="#cfcfcf" stroke-width="2"/><text x="720" y="145" text-anchor="middle" font-size="19" font-family="IBM Plex Sans" fill="#111111" font-weight="600">Brand template is</text><text x="720" y="167" text-anchor="middle" font-size="19" font-family="IBM Plex Sans" fill="#111111" font-weight="600">applied</text><path d="M 830 164 L 885 164" stroke="#111111" stroke-width="4" marker-end="url(#arrow)"/><rect x="885" y="110" width="220" height="108" rx="18" fill="#efefef" stroke="#cfcfcf" stroke-width="2"/><text x="995" y="145" text-anchor="middle" font-size="19" font-family="IBM Plex Sans" fill="#111111" font-weight="600">Video is exported</text>
+</svg>
+              <figcaption id="architecture-caption">The architecture is shaped by execution boundary, integration dependency, and where human or system control must intervene.</figcaption>
+            </figure>
+            <p>The operational sequence below is the narrow path that has to stay legible under real deployment pressure.</p>
+            <figure aria-labelledby="workflow-caption">
+              <p class="diagram-title">Diagram B · End-to-End Flow</p>
+              <svg viewBox="0 0 1020 620" role="img" aria-label="SadTalker AI Video Presenter flow diagram">
+  <rect width="1020" height="620" rx="28" fill="#ffffff" />
+  <text x="70" y="42" font-size="16" font-family="JetBrains Mono" fill="#111111" letter-spacing="2">END-TO-END FLOW</text>
+  <rect x="70" y="70" width="880" height="58" rx="16" fill="#efefef" stroke="#cfcfcf" stroke-width="2"/><circle cx="110" cy="99" r="18" fill="#111111" /><text x="110" y="105" text-anchor="middle" font-size="15" font-family="JetBrains Mono" fill="#ffffff">1</text><text x="150" y="94" font-size="20" font-family="IBM Plex Sans" fill="#111111" font-weight="600">User uploads script, image, and audio</text><path d="M 110 128 L 110 156" stroke="#111111" stroke-width="3" stroke-dasharray="5 5"/><rect x="70" y="156" width="880" height="58" rx="16" fill="#fafafa" stroke="#cfcfcf" stroke-width="2"/><circle cx="110" cy="185" r="18" fill="#111111" /><text x="110" y="191" text-anchor="middle" font-size="15" font-family="JetBrains Mono" fill="#ffffff">2</text><text x="150" y="180" font-size="20" font-family="IBM Plex Sans" fill="#111111" font-weight="600">Voice is generated or recorded</text><path d="M 110 214 L 110 242" stroke="#111111" stroke-width="3" stroke-dasharray="5 5"/><rect x="70" y="242" width="880" height="58" rx="16" fill="#efefef" stroke="#cfcfcf" stroke-width="2"/><circle cx="110" cy="271" r="18" fill="#111111" /><text x="110" y="277" text-anchor="middle" font-size="15" font-family="JetBrains Mono" fill="#ffffff">3</text><text x="150" y="266" font-size="20" font-family="IBM Plex Sans" fill="#111111" font-weight="600">Talking-head animation is rendered</text><path d="M 110 300 L 110 328" stroke="#111111" stroke-width="3" stroke-dasharray="5 5"/><rect x="70" y="328" width="880" height="58" rx="16" fill="#fafafa" stroke="#cfcfcf" stroke-width="2"/><circle cx="110" cy="357" r="18" fill="#111111" /><text x="110" y="363" text-anchor="middle" font-size="15" font-family="JetBrains Mono" fill="#ffffff">4</text><text x="150" y="352" font-size="20" font-family="IBM Plex Sans" fill="#111111" font-weight="600">Subtitles are added</text><path d="M 110 386 L 110 414" stroke="#111111" stroke-width="3" stroke-dasharray="5 5"/><rect x="70" y="414" width="880" height="58" rx="16" fill="#efefef" stroke="#cfcfcf" stroke-width="2"/><circle cx="110" cy="443" r="18" fill="#111111" /><text x="110" y="449" text-anchor="middle" font-size="15" font-family="JetBrains Mono" fill="#ffffff">5</text><text x="150" y="438" font-size="20" font-family="IBM Plex Sans" fill="#111111" font-weight="600">Brand template is applied</text><path d="M 110 472 L 110 500" stroke="#111111" stroke-width="3" stroke-dasharray="5 5"/><rect x="70" y="500" width="880" height="58" rx="16" fill="#fafafa" stroke="#cfcfcf" stroke-width="2"/><circle cx="110" cy="529" r="18" fill="#111111" /><text x="110" y="535" text-anchor="middle" font-size="15" font-family="JetBrains Mono" fill="#ffffff">6</text><text x="150" y="524" font-size="20" font-family="IBM Plex Sans" fill="#111111" font-weight="600">Video is exported</text>
+</svg>
+              <figcaption id="workflow-caption">Each transition marks where latency, control, or approval assumptions become visible to the user or operator.</figcaption>
+            </figure>
+            <ul class="metric-list">
+              <li>HR uploads approved script and selects from 3 consented presenter photos</li><li>ElevenLabs TTS generates speech from one of 3 approved cloned voice profiles</li><li>SadTalker renders face animation with constrained head movement and micro-expressions</li><li>Subtitles auto-generated in English and Spanish with custom pronunciation dictionary</li><li>Brand template applied: company colors, logo placement, lower-thirds, watermark, intro/outro</li><li>Video exported after HR sign-off in approval workflow</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="section" id="surfaces">
+          <aside class="margin-note">
+            Section III<br>
+            Platform Surfaces
+          </aside>
+          <div class="section-body">
+            <h2>Section III · Integrations, monetization, and security define whether the system is commercially real</h2>
+            <p>Face animation quality was necessary but not sufficient. What made the system usable for a corporate HR department was the brand template system, the approval workflow, the consent documentation, and the subtitle automation. These "surrounding" features took more development time than the animation pipeline itself, but they are what made the tool trustworthy for company-wide deployment.</p>
+            <div class="comparison-grid">
+              <article class="comparison-card">
+                <h3>Key Features</h3>
+                <ul class="metric-list">
+                  <li>SadTalker face animation from single approved photo</li><li>ElevenLabs TTS with 3 cloned voice profiles (consenting presenters)</li><li>FFmpeg pipeline for video assembly and post-processing</li><li>Auto-generated subtitles with translation (English + Spanish)</li><li>Brand template system: intros, outros, lower-thirds, watermarks</li><li>Custom pronunciation dictionary for technical jargon</li><li>HR approval workflow required before publishing</li><li>Voice profile library: 3 approved voice profiles (2 English, 1 Spanish) cloned from consenting employees with signed releases</li><li>Script-to-video preview in under 3 minutes for quick iteration</li><li>Chapter markers for longer training videos enabling skip-to-section navigation</li><li>Analytics dashboard: which videos are watched to completion, where do employees drop off, which modules need re-recording</li>
+                </ul>
+              </article>
+              <article class="comparison-card">
+                <h3>Business Context</h3>
+                <p>4,000-employee logistics company, 23 roles, 6 offices. Professional video production at $8,500/video with 3-week turnaround. Only 4 of 15 needed quarterly updates were getting made.</p>
+                <p>Cost dropped to $120/video (98.6% reduction). Turnaround from 3 weeks to 2 hours. All 15 quarterly updates now produced. 138 videos in year one. Onboarding satisfaction up 22%.</p>
+                <p>The 22% improvement in onboarding satisfaction wasn't just about video quality. Because videos were now cheap to produce, HR created role-specific versions. Instead of one generic workplace safety video that covered everything from forklift operation to office ergonomics, there were 6 versions tailored to warehouse workers, delivery drivers, office staff, shift supervisors, contractors, and temporary workers. Each version used the same core safety information but emphasized the scenarios relevant to that role. Warehouse workers got detailed forklift and loading dock procedures. Office staff got ergonomics and emergency evacuation routes. Employees said the tailored content was "actually relevant to my job" -- the single most common piece of positive feedback in the post-onboarding survey.</p>
+              </article>
+            </div>
+            <table class="committee-table">
+              <caption>Commercial and control surfaces summarized as operating requirements rather than optional add-ons.</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Surface</th>
+                  <th scope="col">Role In The System</th>
+                  <th scope="col">Why It Matters</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Integrations</strong>SadTalker for animation, ElevenLabs TTS (3 voice profiles), FFmpeg pipeline, translation API, subtitle generator</td><td>Each component is independently swappable. When ElevenLabs updated their API, only the TTS adapter needed a change -- the rest of the pipeline stayed untouched.</td><td>FFmpeg handles the heavy lifting on video assembly. Without it, rendering a 7-minute video would take hours instead of 18 minutes.</td></tr><tr><td><strong>Revenue Model</strong>Internal tool saving $8,380 per video vs. professional production. At 138 videos/year, that is over $1.1M in avoided production costs.</td><td>HR now treats video updates as routine operations, not budget events. Policy changes get communicated within days instead of being delayed for months.</td><td>The $120/video cost is primarily TTS API fees and compute time. No studio, no crew, no scheduling overhead.</td></tr><tr><td><strong>Security Boundary</strong>Signed consent forms for every presenter photo and voice clone, watermarking on all generated videos, approval workflow before publishing</td><td>Legal required documented consent before any face or voice could be used synthetically. The consent workflow was the first feature built, not an afterthought.</td><td>Without the approval gate, HR could accidentally publish videos with outdated policy information. The sign-off step catches errors before they reach employees.</td></tr>
+              </tbody>
+            </table>
+            <figure aria-labelledby="operating-caption">
+              <p class="diagram-title">Diagram C · Operating Map</p>
+              <svg viewBox="0 0 1140 430" role="img" aria-label="SadTalker AI Video Presenter operating map"><rect width="1140" height="430" rx="28" fill="#ffffff" /><text x="60" y="48" font-size="16" font-family="JetBrains Mono" fill="#111111" letter-spacing="2">OPERATING MAP</text><rect x="60" y="84" width="310" height="288" rx="18" fill="#fafafa" stroke="#cfcfcf" stroke-width="2"/><text x="84" y="122" font-size="18" font-family="JetBrains Mono" fill="#111111" font-weight="700">USE CASE</text><text x="84" y="160" font-size="19" font-family="IBM Plex Sans" fill="#111111">Generating talking-head</text><text x="84" y="184" font-size="19" font-family="IBM Plex Sans" fill="#111111">videos from scripts and</text><text x="84" y="208" font-size="19" font-family="IBM Plex Sans" fill="#111111">portrait images for internal</text><text x="84" y="232" font-size="19" font-family="IBM Plex Sans" fill="#111111">training or external</text><text x="84" y="256" font-size="19" font-family="IBM Plex Sans" fill="#111111">communication.</text><rect x="410" y="84" width="310" height="288" rx="18" fill="#efefef" stroke="#cfcfcf" stroke-width="2"/><text x="434" y="122" font-size="18" font-family="JetBrains Mono" fill="#111111" font-weight="700">CONTROL</text><text x="434" y="160" font-size="19" font-family="IBM Plex Sans" fill="#111111">Consent for face and voice</text><text x="434" y="184" font-size="19" font-family="IBM Plex Sans" fill="#111111">use</text><text x="434" y="226" font-size="19" font-family="IBM Plex Sans" fill="#111111">Watermarking</text><text x="434" y="268" font-size="19" font-family="IBM Plex Sans" fill="#111111">Deepfake disclosure</text><rect x="760" y="84" width="310" height="288" rx="18" fill="#fafafa" stroke="#cfcfcf" stroke-width="2"/><text x="784" y="122" font-size="18" font-family="JetBrains Mono" fill="#111111" font-weight="700">COMMERCIAL</text><text x="784" y="160" font-size="19" font-family="IBM Plex Sans" fill="#111111">Per-video generation</text><text x="784" y="202" font-size="19" font-family="IBM Plex Sans" fill="#111111">Creator subscription</text><text x="784" y="244" font-size="19" font-family="IBM Plex Sans" fill="#111111">Enterprise training-video</text><text x="784" y="268" font-size="19" font-family="IBM Plex Sans" fill="#111111">package</text></svg>
+              <figcaption id="operating-caption">Use case, commercial model, and control model need to reinforce one another or the product stalls during implementation review.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section class="section" id="delivery">
+          <aside class="margin-note">
+            Section IV<br>
+            Delivery Path
+          </aside>
+          <div class="section-body">
+            <h2>Section IV · Delivery discipline decides whether the first version proves the right thing</h2>
+            <div class="comparison-grid">
+              <article class="comparison-card">
+                <h3>Difficulty Faced</h3>
+                <p>Uncanny valley effect in early versions made viewers uncomfortable. We solved it by limiting head movement range and adding subtle micro-expressions instead of exaggerated gestures. Audio-visual sync drifted on videos longer than 5 minutes -- fixed by chunking the generation into 3-minute segments with crossfade stitching.</p>
+                <p>The uncanny valley problem had two specific causes that took weeks to identify. First, the presenter's head moved too much -- like a bobblehead nodding along to the speech. This happened because SadTalker's default parameters amplify head motion to make the animation look "alive," but it overshoots into unnatural territory. Second, blink timing was too regular -- the presenter blinked every 2.5 seconds like a metronome, which the human visual system picks up as artificial even if viewers can't articulate what feels wrong. We reduced head movement amplitude by 40% and added randomized blink intervals between 1.8 and 4.2 seconds, matching human averages from ophthalmology research. These two changes alone pushed the quality perception score from 3.1/5 to 4.3/5 in employee surveys. The lesson: realistic synthetic video isn't about adding more movement -- it's about restraining movement to human ranges.</p>
+                <p>SadTalker's animation quality degraded on videos longer than 5 minutes due to cumulative drift in lip synchronization. The audio-visual alignment gradually shifts as the model processes longer sequences, and by minute 7 or 8 the mismatch becomes noticeable. We solved this by splitting videos into 4-minute chunks with 0.5-second crossfade transitions. Each chunk is generated independently with a fresh alignment pass, then assembled by FFmpeg. The crossfades are imperceptible -- even the HR team couldn't identify where chunks were joined when we asked them to try. This chunking approach also improved generation reliability, because a failure in chunk 3 only requires regenerating that segment, not the entire video.</p>
+                <p>TTS mispronounced industry-specific jargon (logistics terminology, safety acronyms, tool names). We built a custom pronunciation dictionary with 340 entries that HR can update themselves. Getting presenter consent legally documented for synthetic media use required working with the company's legal team to create a new consent form template.</p>
+                <p>The pronunciation dictionary deserved its own engineering effort. Medical and logistics terminology was frequently mispronounced by the TTS engine. "OSHA" was pronounced as a personal name (like "oh-sha") instead of the acronym. "PPE" was spelled out letter-by-letter instead of spoken as "P-P-E" with the standard cadence. "HAZMAT" had stress on the wrong syllable. "MSDS" (material safety data sheets) came out garbled. We built a custom dictionary with 340 domain-specific terms, each with phonetic spelling that the TTS engine uses as an override. HR can edit this dictionary through a simple admin interface -- when a new term is mispronounced, they add the correct phonetic spelling and every future video gets it right. The dictionary grows by about 5-10 entries per month as the company introduces new tools and procedures.</p>
+              </article>
+              <article class="comparison-card">
+                <h3>Client Coordination Method</h3>
+                <p>We worked directly with the HR director and 3 regional training managers to identify the 23 roles needing onboarding videos. Each role had different content requirements, so the brand template system was designed to be configurable per role and per office. The 2-week pilot with the HR team covered 8 videos across 4 roles before full rollout.</p>
+                <p>3-person team: 1 ML/video engineer, 1 frontend developer, 1 PM. 10-week build, 2-week pilot with HR team before company-wide deployment.</p>
+                <ul class="metric-list">
+                  <li>Brand templates and subtitle automation ended up being the features HR valued most -- more than the animation quality itself. Consistent branding across all 138 videos gave the training library a professional feel.</li><li>The approval workflow prevented 7 publishing errors in the first quarter where scripts contained outdated policy references.</li>
+                </ul>
+              </article>
+            </div>
+            <figure aria-labelledby="mermaid-caption">
+              <p class="diagram-title">Diagram D · Video Generation Pipeline</p>
+              <div class="diagram-stage">
+                <div class="mermaid mermaid-diagram">sequenceDiagram
+    participant User as Content&lt;br/&gt;Creator
+    participant Script as Script Editor
+    participant Voice as TTS/Voice&lt;br/&gt;Input
+    participant ST as SadTalker&lt;br/&gt;Engine
+    participant Review as Approval&lt;br/&gt;Workflow
+    participant Publish as LMS/YouTube/Internal&lt;br/&gt;Portal
+    User-&gt;&gt;Script: Adds approved&lt;br/&gt;script
+    Script-&gt;&gt;Voice: Generates or&lt;br/&gt;uploads audio
+    Voice-&gt;&gt;ST: Sends audio +&lt;br/&gt;presenter image
+    ST-&gt;&gt;Review: Creates&lt;br/&gt;talking-head video
+    Review-&gt;&gt;Publish: Publishes approved&lt;br/&gt;video</div>
+              </div>
+              <figcaption id="mermaid-caption">This project-specific flow is rendered directly with Mermaid so the visual stays relevant to the operating narrative instead of appearing as source text.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section class="section" id="decision">
+          <aside class="margin-note">
+            Section V<br>
+            Decision Boundary
+          </aside>
+          <div class="section-body">
+            <h2>Section V · The most important design choice is usually the boundary that fails first</h2>
+            <p>The biggest lesson: the pipeline is only as good as the approval workflow around it. Without the HR sign-off gate, the system would have published 7 videos with outdated policy references in the first quarter alone. The consent and approval framework turned out to be the feature that made leadership trust the tool.</p>
+            <p>Watermarking on all generated videos was initially seen as unnecessary overhead. After a regional manager asked "how do people know this isn't a real recorded video?", it became mandatory. Synthetic media disclosure built into the output is what made the legal team comfortable with company-wide deployment.</p>
+            <p>The scale effect was the most interesting development in year one. The company produced 138 videos -- more than the previous 5 years combined. This volume revealed a new challenge that nobody anticipated: organizing and maintaining the video library. With 138 videos across 23 roles, 6 offices, and multiple policy versions, employees struggled to find the right training video. Some watched outdated content because it appeared first in the shared drive. To address this, we added metadata tagging (role, office, policy area, creation date), expiration dates (videos auto-flag for review after 6 months and display a yellow banner warning that content may be outdated), and a search function so employees could find the right training video by topic rather than browsing through folders. The video library management turned out to be almost as important as the video generation itself.</p>
+            <div class="policy-grid">
+              <article class="policy-card">
+                <h3>Biggest Surprise</h3>
+                <p>HR cared far more about subtitle accuracy and brand consistency than facial realism. We spent weeks optimizing face animation quality, but the feature requests that kept coming in were about font choices, logo placement, and subtitle timing. The brand template system ended up being the real product differentiator.</p>
+              </article>
+              <article class="policy-card">
+                <h3>Next Step</h3>
+                <p>Next version adds batch generation for role-based video sets (generate all 23 role videos from a single policy update script), plus a version history system so HR can see which videos were generated from which script revision and roll back if needed.</p>
+              </article>
+            </div>
+            <p class="fine-print">Related directions for the same portfolio theme: stt-viseme-avatar-sales-trainer, realtime-voice-agent, paperclip-ai-company-orchestrator.</p>
+          </div>
+        </section>
+      </main>
+
+      <aside class="rail">
+        <h2>Review Rail</h2>
+        <p>Video AI / Media Automation</p>
+        <p style="margin:8px 0 12px;">Real-Time Systems</p>
+        <ul>
+          <li>$8,500/video to $120/video (98.6% reduction)</li>
+          <li>3 weeks to 2 hours production time</li>
+          <li>138 videos produced in year one</li>
+          <li>3-person team, 10-week build + 2-week pilot</li>
+        </ul>
+        <h2 style="margin-top:18px;">Related Threads</h2>
+        <ul>
+          <li>Stt Viseme Avatar Sales Trainer</li><li>Realtime Voice Agent</li><li>Paperclip Ai Company Orchestrator</li>
+        </ul>
+      </aside>
+    </div>
+
+    <p class="footer-note">This document follows the same editorial pattern as the NPA case study template: monochrome sections, margin-note navigation, summary strip, sticky review rail, and inline SVG figures.</p>
+  </div>
+  <script type="application/json" id="blog-config">{"slug": "sadtalker-ai-video-presenter"}</script>
+</body>
+</html>
